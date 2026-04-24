@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The AI Plug — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080b0f;
+    --surface: #0f1318;
+    --surface2: #161c24;
+    --border: #1e2836;
+    --border-hover: #2d4060;
+    --accent: #38bdf8;
+    --accent-soft: #0c1f2e;
+    --accent-text: #7dd3fc;
+    --green: #4ade80;
+    --green-soft: #052e16;
+    --green-text: #86efac;
+    --amber: #fbbf24;
+    --amber-soft: #451a03;
+    --amber-text: #fcd34d;
+    --coral: #fb7185;
+    --coral-soft: #4c0519;
+    --coral-text: #fda4af;
+    --info: #60a5fa;
+    --info-soft: #1e3a5f;
+    --text: #e2eaf4;
+    --muted: #4d6070;
+    --muted2: #7a92a8;
+    --tt-color: #2dd4bf;
+    --yt-color: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: var(--accent-soft); border: 1.5px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 13px;
+    color: var(--accent-text); font-weight: 800; flex-shrink: 0;
+  }
+  .topbar-info h1 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -.02em; }
+  .topbar-info p { font-size: 12px; color: var(--muted2); margin-top: 1px; }
+
+  .container { max-width: 980px; margin: 0 auto; padding: 32px 24px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 28px; flex-wrap: wrap; }
+  .tab-btn {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; padding: 9px 18px;
+    cursor: pointer; transition: all .2s;
+  }
+  .tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+  .pane { display: none; } .pane.active { display: block; }
+
+  .section-label {
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted2); font-family: 'DM Mono', monospace; margin-bottom: 14px;
+  }
+
+  .btn-new {
+    background: none; border: 1px solid var(--accent); border-radius: 8px;
+    color: var(--accent-text); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; padding: 10px 20px;
+    cursor: pointer; transition: all .2s; margin-bottom: 20px; display: inline-block;
+  }
+  .btn-new:hover { background: var(--accent-soft); }
+
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 24px; display: none;
+  }
+  .form-card.show { display: block; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 10px; color: var(--muted2); font-weight: 500;
+    letter-spacing: .07em; text-transform: uppercase; font-family: 'DM Mono', monospace;
+  }
+  .field input, .field select, .field textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 9px 12px; outline: none; transition: border .15s; width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field select option { background: var(--surface2); }
+  .field textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
+
+  .platform-divider {
+    font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace;
+    padding: 10px 0 8px; border-bottom: 1px solid var(--border); margin: 14px 0 12px;
+  }
+  .tt-label { color: var(--tt-color); }
+  .yt-label { color: var(--yt-color); }
+
+  .form-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-primary {
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #080b0f; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700; padding: 10px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-primary:hover { opacity: .88; }
+  .btn-secondary {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 10px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    background: none; border: 1px solid var(--border); border-radius: 20px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 12px; padding: 5px 14px; cursor: pointer; transition: all .15s;
+  }
+  .filter-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .filter-btn.active { background: var(--surface2); border-color: var(--border-hover); color: var(--text); }
+
+  .video-list { display: flex; flex-direction: column; gap: 12px; }
+  .video-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px; transition: border .15s;
+  }
+  .video-card:hover { border-color: var(--border-hover); }
+
+  .vc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .vc-left { flex: 1; min-width: 0; }
+  .vc-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .vc-meta { font-size: 11px; color: var(--muted2); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .vc-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: 12px; }
+
+  .pillar-badge {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 9px; border-radius: 20px; font-weight: 500; letter-spacing: .04em;
+  }
+  .pb-p1 { background: var(--green-soft); color: var(--green-text); }
+  .pb-p2 { background: var(--accent-soft); color: var(--accent-text); }
+  .pb-p3 { background: var(--amber-soft); color: var(--amber-text); }
+
+  .status-pill {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    font-weight: 700; cursor: pointer; border: none;
+    font-family: 'DM Mono', monospace; transition: all .15s; letter-spacing: .04em;
+  }
+  .s-drafted { background: var(--amber-soft); color: var(--amber); }
+  .s-filmed { background: var(--info-soft); color: var(--info); }
+  .s-posted { background: var(--green-soft); color: var(--green); }
+
+  .del-btn {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 12px; padding: 4px 10px; cursor: pointer; transition: all .15s;
+  }
+  .del-btn:hover { border-color: var(--coral); color: var(--coral-text); background: var(--coral-soft); }
+
+  .platforms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .platform-block {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+  }
+  .pb-name { font-size: 11px; font-weight: 700; font-family: 'DM Mono', monospace; margin-bottom: 10px; letter-spacing: .06em; }
+  .pb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ps-item { display: flex; flex-direction: column; gap: 2px; }
+  .ps-val { font-size: 14px; font-weight: 700; color: var(--text); font-family: 'DM Mono', monospace; }
+  .ps-key { font-size: 10px; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
+
+  .ret-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .ret-label { font-size: 10px; color: var(--muted2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+  .ret-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .ret-fill { height: 100%; border-radius: 3px; background: var(--green); }
+
+  .notes-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .notes-label { font-size: 10px; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+  .notes-text { font-size: 12px; color: var(--muted2); line-height: 1.6; font-style: italic; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 700; color: var(--text); font-family: 'DM Mono', monospace; }
+  .stat-lbl { font-size: 10px; color: var(--muted2); margin-top: 4px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .pillar-breakdown { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 24px; }
+  .pb-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+  }
+  .pb-card-name { font-size: 12px; font-weight: 700; margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .pb-card-stat { font-size: 20px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--text); }
+  .pb-card-lbl { font-size: 10px; color: var(--muted2); margin-top: 2px; }
+
+  .empty { text-align: center; padding: 56px 20px; color: var(--muted2); font-size: 14px; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">AP</div>
+  <div class="topbar-info">
+    <h1>The AI Plug</h1>
+    <p>Video Dashboard</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tracker', this)">Video tracker</button>
+    <button class="tab-btn" onclick="switchTab('overview', this)">Overview</button>
+  </div>
+
+  <!-- TRACKER -->
+  <div id="pane-tracker" class="pane active">
+    <button class="btn-new" id="form-toggle-btn" onclick="toggleForm()">+ Add video</button>
+
+    <div class="form-card" id="add-form">
+      <div class="section-label">Video details</div>
+      <div class="form-row">
+        <div class="field"><label>Video title</label><input type="text" id="v-title" placeholder="e.g. This free AI tool is insane" /></div>
+        <div class="field"><label>Date posted</label><input type="date" id="v-date" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Pillar</label>
+          <select id="v-pillar">
+            <option value="Free AI Tools">Free AI Tools</option>
+            <option value="Beginner AI Made Simple">Beginner AI Made Simple</option>
+            <option value="Build Your Own AI">Build Your Own AI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="v-status">
+            <option value="drafted">Drafted</option>
+            <option value="filmed">Filmed</option>
+            <option value="posted">Posted</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Notes</label>
+        <textarea id="v-notes" placeholder="Any performance notes, ideas for next time, what worked..."></textarea>
+      </div>
+
+      <div class="platform-divider tt-label">TikTok stats</div>
+      <div class="form-row-3">
+        <div class="field"><label>Views</label><input type="number" id="tt-views" placeholder="0" min="0" /></div>
+        <div class="field"><label>Likes</label><input type="number" id="tt-likes" placeholder="0" min="0" /></div>
+        <div class="field"><label>Comments</label><input type="number" id="tt-comments" placeholder="0" min="0" /></div>
+      </div>
+      <div class="form-row-3">
+        <div class="field"><label>Shares</label><input type="number" id="tt-shares" placeholder="0" min="0" /></div>
+        <div class="field"><label>Followers gained</label><input type="number" id="tt-followers" placeholder="0" min="0" /></div>
+        <div class="field"><label>Retention %</label><input type="number" id="tt-retention" placeholder="0" min="0" max="100" /></div>
+      </div>
+
+      <div class="platform-divider yt-label">YouTube stats</div>
+      <div class="form-row-3">
+        <div class="field"><label>Views</label><input type="number" id="yt-views" placeholder="0" min="0" /></div>
+        <div class="field"><label>Likes</label><input type="number" id="yt-likes" placeholder="0" min="0" /></div>
+        <div class="field"><label>Comments</label><input type="number" id="yt-comments" placeholder="0" min="0" /></div>
+      </div>
+      <div class="form-row-3">
+        <div class="field"><label>Shares</label><input type="number" id="yt-shares" placeholder="0" min="0" /></div>
+        <div class="field"><label>Followers gained</label><input type="number" id="yt-followers" placeholder="0" min="0" /></div>
+        <div class="field"><label>Retention %</label><input type="number" id="yt-retention" placeholder="0" min="0" max="100" /></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-primary" onclick="addVideo()">Save video</button>
+        <button class="btn-secondary" onclick="toggleForm()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('drafted', this)">Drafted</button>
+      <button class="filter-btn" onclick="setFilter('filmed', this)">Filmed</button>
+      <button class="filter-btn" onclick="setFilter('posted', this)">Posted</button>
+      <button class="filter-btn" onclick="setFilter('Free AI Tools', this)">Free AI Tools</button>
+      <button class="filter-btn" onclick="setFilter('Beginner AI Made Simple', this)">Beginner AI</button>
+      <button class="filter-btn" onclick="setFilter('Build Your Own AI', this)">Build Your Own AI</button>
+    </div>
+
+    <div class="video-list" id="video-list"></div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="pane-overview" class="pane">
+    <div class="section-label">Totals — posted videos only</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="ov-total">0</div><div class="stat-lbl">Posted</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-tt-views">0</div><div class="stat-lbl">TT views</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-yt-views">0</div><div class="stat-lbl">YT views</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-tt-likes">0</div><div class="stat-lbl">TT likes</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-yt-likes">0</div><div class="stat-lbl">YT likes</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-tt-followers">0</div><div class="stat-lbl">TT followers</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-yt-followers">0</div><div class="stat-lbl">YT followers</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-tt-ret">—</div><div class="stat-lbl">Avg TT retention</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-yt-ret">—</div><div class="stat-lbl">Avg YT retention</div></div>
+    </div>
+
+    <div class="section-label" style="margin-top:8px">Videos posted per pillar</div>
+    <div class="pillar-breakdown">
+      <div class="pb-card">
+        <div class="pb-card-name pb-p1" style="color:var(--green-text)">Free AI Tools</div>
+        <div class="pb-card-stat" id="ov-p1">0</div>
+        <div class="pb-card-lbl">videos posted</div>
+      </div>
+      <div class="pb-card">
+        <div class="pb-card-name pb-p2" style="color:var(--accent-text)">Beginner AI Made Simple</div>
+        <div class="pb-card-stat" id="ov-p2">0</div>
+        <div class="pb-card-lbl">videos posted</div>
+      </div>
+      <div class="pb-card">
+        <div class="pb-card-name pb-p3" style="color:var(--amber-text)">Build Your Own AI</div>
+        <div class="pb-card-stat" id="ov-p3">0</div>
+        <div class="pb-card-lbl">videos posted</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var videos = JSON.parse(localStorage.getItem('aiplug-videos') || '[]');
+var formOpen = false;
+var currentFilter = 'all';
+var statusCycle = { drafted: 'filmed', filmed: 'posted', posted: 'drafted' };
+var PILLARS = ['Free AI Tools', 'Beginner AI Made Simple', 'Build Your Own AI'];
+var PILLAR_BADGE = ['pb-p1', 'pb-p2', 'pb-p3'];
+
+function save() { localStorage.setItem('aiplug-videos', JSON.stringify(videos)); }
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('pane-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'overview') updateOverview();
+}
+
+function toggleForm() {
+  formOpen = !formOpen;
+  document.getElementById('add-form').classList.toggle('show', formOpen);
+  document.getElementById('form-toggle-btn').textContent = formOpen ? '- Cancel' : '+ Add video';
+}
+
+function n(id) { return parseInt(document.getElementById(id).value) || 0; }
+function v(id) { return document.getElementById(id).value.trim(); }
+
+function addVideo() {
+  var title = v('v-title');
+  if (!title) { alert('Give the video a title first.'); return; }
+  var vid = {
+    id: Date.now(),
+    title: title,
+    date: v('v-date') || new Date().toISOString().slice(0, 10),
+    pillar: v('v-pillar'),
+    status: v('v-status'),
+    notes: v('v-notes'),
+    tt: { views: n('tt-views'), likes: n('tt-likes'), comments: n('tt-comments'), shares: n('tt-shares'), followers: n('tt-followers'), retention: n('tt-retention') },
+    yt: { views: n('yt-views'), likes: n('yt-likes'), comments: n('yt-comments'), shares: n('yt-shares'), followers: n('yt-followers'), retention: n('yt-retention') }
+  };
+  videos.unshift(vid);
+  save(); clearForm(); toggleForm(); renderVideos();
+}
+
+function clearForm() {
+  ['v-title','v-date','v-notes','tt-views','tt-likes','tt-comments','tt-shares','tt-followers','tt-retention','yt-views','yt-likes','yt-comments','yt-shares','yt-followers','yt-retention'].forEach(function(id) {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('v-status').value = 'drafted';
+  document.getElementById('v-pillar').value = 'Free AI Tools';
+}
+
+function cycleStatus(id) {
+  var vid = videos.find(function(v) { return v.id === id; });
+  if (!vid) return;
+  vid.status = statusCycle[vid.status];
+  save(); renderVideos();
+}
+
+function deleteVideo(id) {
+  videos = videos.filter(function(v) { return v.id !== id; });
+  save(); renderVideos();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderVideos();
+}
+
+function fmt(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function statusClass(s) {
+  return { drafted: 's-drafted', filmed: 's-filmed', posted: 's-posted' }[s] || 's-drafted';
+}
+
+function pillarBadgeClass(p) {
+  var i = PILLARS.indexOf(p);
+  return i >= 0 ? PILLAR_BADGE[i] : 'pb-p1';
+}
+
+function renderVideos() {
+  var list = document.getElementById('video-list');
+  var filtered = videos.filter(function(v) {
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'drafted' || currentFilter === 'filmed' || currentFilter === 'posted') return v.status === currentFilter;
+    return v.pillar === currentFilter;
+  });
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">No videos here yet. Hit "+ Add video" to log one.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  filtered.forEach(function(vid) {
+    var card = document.createElement('div');
+    card.className = 'video-card';
+    var d = new Date(vid.date + 'T00:00:00');
+    var dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    var ttRet = Math.min(vid.tt.retention, 100);
+    var ytRet = Math.min(vid.yt.retention, 100);
+    var notesHtml = vid.notes
+      ? '<div class="notes-wrap"><div class="notes-label">Notes</div><div class="notes-text">' + vid.notes + '</div></div>'
+      : '';
+    card.innerHTML =
+      '<div class="vc-top">' +
+        '<div class="vc-left">' +
+          '<div class="vc-title">' + vid.title + '</div>' +
+          '<div class="vc-meta">' + dateStr + '</div>' +
+        '</div>' +
+        '<div class="vc-right">' +
+          '<span class="pillar-badge ' + pillarBadgeClass(vid.pillar) + '">' + vid.pillar + '</span>' +
+          '<button class="status-pill ' + statusClass(vid.status) + '" onclick="cycleStatus(' + vid.id + ')">' + vid.status + '</button>' +
+          '<button class="del-btn" onclick="deleteVideo(' + vid.id + ')">Delete</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="platforms-grid">' +
+        '<div class="platform-block">' +
+          '<div class="pb-name tt-label">TikTok</div>' +
+          '<div class="pb-stats">' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.tt.views) + '</div><div class="ps-key">views</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.tt.likes) + '</div><div class="ps-key">likes</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.tt.comments) + '</div><div class="ps-key">comments</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.tt.shares) + '</div><div class="ps-key">shares</div></div>' +
+            '<div class="ps-item"><div class="ps-val">+' + fmt(vid.tt.followers) + '</div><div class="ps-key">followers</div></div>' +
+          '</div>' +
+          '<div class="ret-wrap"><div class="ret-label">Retention ' + vid.tt.retention + '%</div><div class="ret-bar"><div class="ret-fill" style="width:' + ttRet + '%"></div></div></div>' +
+        '</div>' +
+        '<div class="platform-block">' +
+          '<div class="pb-name yt-label">YouTube</div>' +
+          '<div class="pb-stats">' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.yt.views) + '</div><div class="ps-key">views</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.yt.likes) + '</div><div class="ps-key">likes</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.yt.comments) + '</div><div class="ps-key">comments</div></div>' +
+            '<div class="ps-item"><div class="ps-val">' + fmt(vid.yt.shares) + '</div><div class="ps-key">shares</div></div>' +
+            '<div class="ps-item"><div class="ps-val">+' + fmt(vid.yt.followers) + '</div><div class="ps-key">followers</div></div>' +
+          '</div>' +
+          '<div class="ret-wrap"><div class="ret-label">Retention ' + vid.yt.retention + '%</div><div class="ret-bar"><div class="ret-fill" style="width:' + ytRet + '%"></div></div></div>' +
+        '</div>' +
+      '</div>' + notesHtml;
+    list.appendChild(card);
+  });
+}
+
+function updateOverview() {
+  var posted = videos.filter(function(v) { return v.status === 'posted'; });
+  document.getElementById('ov-total').textContent = posted.length;
+  var ttV=0,ytV=0,ttL=0,ytL=0,ttF=0,ytF=0,ttRS=0,ytRS=0,ttRC=0,ytRC=0;
+  var p1=0, p2=0, p3=0;
+  posted.forEach(function(v) {
+    ttV+=v.tt.views; ytV+=v.yt.views;
+    ttL+=v.tt.likes; ytL+=v.yt.likes;
+    ttF+=v.tt.followers; ytF+=v.yt.followers;
+    if(v.tt.retention){ttRS+=v.tt.retention;ttRC++;}
+    if(v.yt.retention){ytRS+=v.yt.retention;ytRC++;}
+    if(v.pillar==='Free AI Tools') p1++;
+    if(v.pillar==='Beginner AI Made Simple') p2++;
+    if(v.pillar==='Build Your Own AI') p3++;
+  });
+  document.getElementById('ov-tt-views').textContent = fmt(ttV);
+  document.getElementById('ov-yt-views').textContent = fmt(ytV);
+  document.getElementById('ov-tt-likes').textContent = fmt(ttL);
+  document.getElementById('ov-yt-likes').textContent = fmt(ytL);
+  document.getElementById('ov-tt-followers').textContent = '+' + fmt(ttF);
+  document.getElementById('ov-yt-followers').textContent = '+' + fmt(ytF);
+  document.getElementById('ov-tt-ret').textContent = ttRC ? Math.round(ttRS/ttRC) + '%' : '—';
+  document.getElementById('ov-yt-ret').textContent = ytRC ? Math.round(ytRS/ytRC) + '%' : '—';
+  document.getElementById('ov-p1').textContent = p1;
+  document.getElementById('ov-p2').textContent = p2;
+  document.getElementById('ov-p3').textContent = p3;
+}
+
+renderVideos();
+</script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nia Monroe — Daily Script Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #09080d;
+    --surface: #110f18;
+    --surface2: #1a1726;
+    --surface3: #221e32;
+    --border: #2a2540;
+    --border-hover: #4a4270;
+    --accent: #e879b0;
+    --accent2: #c026d3;
+    --accent-soft: #2d1226;
+    --accent-text: #f5a0cc;
+    --gold: #f59e0b;
+    --gold-soft: #451a03;
+    --gold-text: #fcd34d;
+    --teal: #2dd4bf;
+    --teal-soft: #042f2e;
+    --teal-text: #5eead4;
+    --text: #ede9f8;
+    --muted: #5a5272;
+    --muted2: #9490b8;
+    --success: #4ade80;
+    --success-soft: #052e16;
+    --danger: #f87171;
+    --danger-soft: #450a0a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 200;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .nm-badge {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 900; font-style: italic;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 4px 14px;
+    letter-spacing: .02em;
+  }
+  .topbar-title { font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--muted2); font-weight: 500; }
+  .api-status { display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status-dot.connected { background: var(--success); }
+  .status-text { font-size: 12px; color: var(--muted2); font-family: 'DM Mono', monospace; }
+
+  /* CONTAINER */
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  /* API KEY SETUP */
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .setup-card.hidden { display: none; }
+  .setup-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .setup-sub { font-size: 13px; color: var(--muted2); line-height: 1.6; margin-bottom: 20px; }
+  .setup-sub a { color: var(--accent-text); text-decoration: none; }
+  .setup-sub a:hover { text-decoration: underline; }
+  .api-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .api-input {
+    flex: 1; min-width: 260px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    padding: 11px 14px; outline: none; transition: border .15s;
+  }
+  .api-input:focus { border-color: var(--accent); }
+  .api-input::placeholder { color: var(--muted); }
+  .btn-connect {
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #09080d; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700; padding: 11px 22px;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .btn-connect:hover { opacity: .88; transform: translateY(-1px); }
+  .api-note { font-size: 11px; color: var(--muted); margin-top: 10px; font-family: 'DM Mono', monospace; }
+
+  /* GENERATE SECTION */
+  .gen-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .gen-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .gen-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; font-weight: 900; font-style: italic;
+    color: var(--text); line-height: 1.2;
+  }
+  .gen-title span { color: var(--accent-text); }
+  .gen-sub { font-size: 13px; color: var(--muted2); margin-top: 4px; }
+  .date-badge {
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--gold-text); background: var(--gold-soft);
+    border: 1px solid var(--gold);
+    padding: 4px 12px; border-radius: 20px;
+    white-space: nowrap;
+  }
+  .optional-row { margin-bottom: 16px; }
+  .optional-label { font-size: 11px; color: var(--muted2); font-family: 'DM Mono', monospace; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; display: block; }
+  .optional-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 10px 14px; outline: none; transition: border .15s;
+  }
+  .optional-input:focus { border-color: var(--accent); }
+  .optional-input::placeholder { color: var(--muted); }
+  .btn-generate {
+    width: 100%; background: var(--accent);
+    border: none; border-radius: 10px;
+    color: #09080d; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 700;
+    padding: 15px; cursor: pointer; transition: all .2s;
+    letter-spacing: .02em;
+  }
+  .btn-generate:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+  .btn-generate:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  /* PROGRESS */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+    display: none;
+  }
+  .progress-card.show { display: block; }
+  .progress-steps { display: flex; flex-direction: column; gap: 12px; }
+  .progress-step { display: flex; align-items: center; gap: 12px; }
+  .step-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--muted); flex-shrink: 0; transition: all .3s;
+  }
+  .step-icon.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+  .step-icon.done { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+  .step-label { font-size: 13px; color: var(--muted2); transition: color .3s; }
+  .step-label.active { color: var(--text); font-weight: 500; }
+  .step-label.done { color: var(--muted2); }
+  .spinner { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* RESULTS */
+  .results-section { display: none; }
+  .results-section.show { display: block; }
+  .results-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+  }
+  .results-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700; color: var(--text);
+  }
+  .btn-copy-all {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 8px 16px; cursor: pointer; transition: all .15s;
+  }
+  .btn-copy-all:hover { border-color: var(--accent); color: var(--accent-text); }
+
+  .script-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border .2s;
+  }
+  .script-card:hover { border-color: var(--border-hover); }
+  .script-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; cursor: pointer;
+    border-bottom: 1px solid transparent; transition: border .2s;
+  }
+  .script-card.open .script-card-header { border-bottom-color: var(--border); }
+  .script-card-num {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--accent-text); background: var(--accent-soft);
+    padding: 2px 8px; border-radius: 10px; margin-right: 10px; flex-shrink: 0;
+  }
+  .script-card-title { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
+  .script-triggers { font-size: 11px; color: var(--muted2); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .script-card-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; margin-left: 10px; }
+  .chevron { font-size: 12px; color: var(--muted); transition: transform .2s; }
+  .script-card.open .chevron { transform: rotate(180deg); }
+  .script-card-body { display: none; padding: 20px; }
+  .script-card.open .script-card-body { display: block; }
+
+  .script-section { margin-bottom: 18px; }
+  .script-section:last-child { margin-bottom: 0; }
+  .script-section-label {
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent-text); font-family: 'DM Mono', monospace; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .script-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .script-section-text {
+    font-size: 13px; color: var(--text); line-height: 1.8;
+    white-space: pre-wrap; font-family: 'DM Sans', sans-serif;
+  }
+  .script-section-text.mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted2); }
+  .heygen-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    color: var(--gold-text); line-height: 1.7; white-space: pre-wrap;
+  }
+  .hashtags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hashtag {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 12px; font-family: 'DM Mono', monospace; color: var(--teal-text);
+  }
+  .card-copy-btn {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 11px; padding: 5px 12px; cursor: pointer; transition: all .15s;
+  }
+  .card-copy-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+  .copy-flash { font-size: 11px; color: var(--success); font-family: 'DM Mono', monospace; display: none; }
+  .copy-flash.show { display: inline; }
+
+  .error-card {
+    background: var(--danger-soft); border: 1px solid var(--danger);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: none;
+  }
+  .error-card.show { display: block; }
+  .error-card p { font-size: 13px; color: var(--danger); line-height: 1.6; }
+
+  .topics-preview {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 20px; display: none;
+  }
+  .topics-preview.show { display: block; }
+  .topics-preview-label { font-size: 10px; color: var(--muted2); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .topic-pill {
+    display: inline-block; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 12px; font-size: 12px; color: var(--text);
+    margin: 4px; line-height: 1.4;
+  }
+  .topic-pill.selected { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="nm-badge">Nia Monroe</div>
+    <div class="topbar-title">Daily Script Generator</div>
+  </div>
+  <div class="api-status">
+    <div class="status-dot" id="status-dot"></div>
+    <div class="status-text" id="status-text">No API key</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- API SETUP -->
+  <div class="setup-card" id="setup-card">
+    <div class="setup-title">Connect your Anthropic API key</div>
+    <div class="setup-sub">
+      This app uses Claude AI + web search to generate scripts. You need a free Anthropic API key to run it.<br>
+      Get yours at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> — it only takes a minute. Your key is saved locally on your device only.
+    </div>
+    <div class="api-row">
+      <input type="password" class="api-input" id="api-key-input" placeholder="sk-ant-..." />
+      <button class="btn-connect" onclick="connectAPI()">Connect</button>
+    </div>
+    <div class="api-note">Your key is stored in your browser only. It never leaves your device.</div>
+  </div>
+
+  <!-- GENERATE -->
+  <div class="gen-card">
+    <div class="gen-header">
+      <div>
+        <div class="gen-title">Generate today's <span>5 scripts</span></div>
+        <div class="gen-sub">Claude searches trending celebrity topics, picks the best 5, and writes full Nia Monroe scripts.</div>
+      </div>
+      <div class="date-badge" id="date-badge"></div>
+    </div>
+    <div class="optional-row">
+      <label class="optional-label">Optional — drop in a specific topic or angle (leave blank to let Claude find everything)</label>
+      <input type="text" class="optional-input" id="topic-hint" placeholder="e.g. anything with Cardi B, or focus on reality TV drama..." />
+    </div>
+    <button class="btn-generate" id="gen-btn" onclick="generate()" disabled>Connect API key to generate</button>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-card" id="progress-card">
+    <div class="progress-steps">
+      <div class="progress-step">
+        <div class="step-icon" id="step1-icon">1</div>
+        <div class="step-label" id="step1-label">Searching for trending celebrity topics...</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-icon" id="step2-icon">2</div>
+        <div class="step-label" id="step2-label">Picking the top 5 based on virality + drama score</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-icon" id="step3-icon">3</div>
+        <div class="step-label" id="step3-label">Writing 5 full Nia Monroe scripts</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-icon" id="step4-icon">4</div>
+        <div class="step-label" id="step4-label">Formatting output</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPICS PREVIEW -->
+  <div class="topics-preview" id="topics-preview">
+    <div class="topics-preview-label">Topics found — selected 5 highlighted</div>
+    <div id="topics-list"></div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-card" id="error-card">
+    <p id="error-text"></p>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-section" id="results-section">
+    <div class="results-header">
+      <div class="results-title">Today's scripts</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-copy-all" onclick="copyAll()">Copy all 5 scripts</button>
+        <span class="copy-flash" id="all-copy-flash">Copied!</span>
+      </div>
+    </div>
+    <div id="scripts-container"></div>
+  </div>
+
+</div>
+
+<script>
+var apiKey = localStorage.getItem('nia-api-key') || '';
+var lastResults = [];
+
+function init() {
+  var d = new Date();
+  document.getElementById('date-badge').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  if (apiKey) {
+    document.getElementById('api-key-input').value = apiKey;
+    setConnected(true);
+  }
+}
+
+function connectAPI() {
+  var key = document.getElementById('api-key-input').value.trim();
+  if (!key || !key.startsWith('sk-ant-')) {
+    alert('That doesn\'t look right — your key should start with sk-ant-');
+    return;
+  }
+  apiKey = key;
+  localStorage.setItem('nia-api-key', key);
+  setConnected(true);
+  document.getElementById('setup-card').classList.add('hidden');
+}
+
+function setConnected(yes) {
+  document.getElementById('status-dot').className = 'status-dot' + (yes ? ' connected' : '');
+  document.getElementById('status-text').textContent = yes ? 'API connected' : 'No API key';
+  var btn = document.getElementById('gen-btn');
+  btn.disabled = !yes;
+  btn.textContent = yes ? 'Generate today\'s 5 scripts' : 'Connect API key to generate';
+}
+
+function setStep(num, state) {
+  var icon = document.getElementById('step' + num + '-icon');
+  var label = document.getElementById('step' + num + '-label');
+  if (state === 'active') {
+    icon.className = 'step-icon active';
+    icon.innerHTML = '<span class="spinner">◌</span>';
+    label.className = 'step-label active';
+  } else if (state === 'done') {
+    icon.className = 'step-icon done';
+    icon.innerHTML = '✓';
+    label.className = 'step-label done';
+  } else {
+    icon.className = 'step-icon';
+    icon.innerHTML = num;
+    label.className = 'step-label';
+  }
+}
+
+function showError(msg) {
+  var card = document.getElementById('error-card');
+  document.getElementById('error-text').textContent = msg;
+  card.classList.add('show');
+}
+
+function hideError() {
+  document.getElementById('error-card').classList.remove('show');
+}
+
+async function callClaude(systemPrompt, userPrompt, useSearch) {
+  var body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 8000,
+    system: systemPrompt,
+    messages: [{ role: 'user', content: userPrompt }]
+  };
+  if (useSearch) {
+    body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  }
+  var resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!resp.ok) {
+    var err = await resp.json().catch(function() { return {}; });
+    throw new Error(err.error ? err.error.message : 'API error ' + resp.status);
+  }
+  var data = await resp.json();
+  var text = data.content
+    .filter(function(b) { return b.type === 'text'; })
+    .map(function(b) { return b.text; })
+    .join('\n');
+  return text;
+}
+
+async function generate() {
+  hideError();
+  document.getElementById('progress-card').classList.add('show');
+  document.getElementById('results-section').classList.remove('show');
+  document.getElementById('topics-preview').classList.remove('show');
+  document.getElementById('scripts-container').innerHTML = '';
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('gen-btn').textContent = 'Generating...';
+
+  var hint = document.getElementById('topic-hint').value.trim();
+
+  try {
+    setStep(1, 'active');
+    setStep(2, 'idle'); setStep(3, 'idle'); setStep(4, 'idle');
+
+    var searchPrompt = 'Search for the top 10 trending celebrity news, drama, scandals, and gossip topics RIGHT NOW as of today. ' +
+      (hint ? 'Pay special attention to topics related to: ' + hint + '. ' : '') +
+      'Use web search to find what is actually trending today. Return ONLY a numbered list of 10 topics, one per line, with a brief 1-sentence description of each. No intro, no outro, just the list.';
+
+    var topicsRaw = await callClaude(
+      'You are a celebrity news researcher. Search the web and find what is actually trending right now in celebrity gossip, drama, and scandals. Be specific — include real names and real situations.',
+      searchPrompt,
+      true
+    );
+
+    setStep(1, 'done');
+    setStep(2, 'active');
+
+    var selectPrompt = 'Here are 10 trending celebrity topics:\n\n' + topicsRaw + '\n\n' +
+      'Your job: Select the BEST 5 topics based on these criteria: celebrity popularity, virality potential, drama level, shock value, and emotional triggers (shock, curiosity, jealousy, controversy, outrage, messy drama, relatability, status fall, insider/exclusive energy).\n\n' +
+      'Return ONLY a JSON array of the 5 selected topics. Format:\n' +
+      '[{"title":"topic title","description":"brief description","triggers":["trigger1","trigger2"]}]\n' +
+      'Nothing else. Just the JSON array.';
+
+    var selectedRaw = await callClaude(
+      'You are a viral content strategist who knows exactly what makes celebrity content blow up. Pick ruthlessly for maximum engagement.',
+      selectPrompt,
+      false
+    );
+
+    var selected;
+    try {
+      var clean = selectedRaw.replace(/```json|```/g, '').trim();
+      var start = clean.indexOf('[');
+      var end = clean.lastIndexOf(']') + 1;
+      selected = JSON.parse(clean.slice(start, end));
+    } catch(e) {
+      selected = [{ title: 'Topic 1', description: topicsRaw.split('\n')[0] || '', triggers: ['drama', 'curiosity'] }];
+    }
+
+    var topicsHtml = '';
+    topicsRaw.split('\n').filter(function(l) { return l.trim(); }).forEach(function(line, i) {
+      var isSelected = selected.some(function(s) { return line.toLowerCase().includes(s.title.toLowerCase().slice(0,15)); });
+      topicsHtml += '<span class="topic-pill' + (isSelected ? ' selected' : '') + '">' + line.replace(/^\d+\.\s*/, '') + '</span>';
+    });
+    document.getElementById('topics-list').innerHTML = topicsHtml;
+    document.getElementById('topics-preview').classList.add('show');
+
+    setStep(2, 'done');
+    setStep(3, 'active');
+
+    var scriptPrompt = 'You are an elite short-form content strategist and viral script writer for TikTok creating high-retention, scroll-stopping videos for celebrity news influencer Nia Monroe.\n\n' +
+      'TARGET AUDIENCE: People who consume celebrity gossip, drama, viral news, and shocking stories. They scroll fast and only stop for curiosity, drama, or controversy.\n\n' +
+      'CONTENT GOAL: Stop the scroll within 1–2 seconds, keep retention high through fast pacing, trigger curiosity, shock, or emotional reactions, and feel like real gossip — not scripted content.\n\n' +
+      'SIGNATURE DELIVERY (MANDATORY):\n' +
+      '- Every script MUST open with: "Clock in…" (first words spoken)\n' +
+      '- Early in the script include: "so boom…" to lead into the tea\n' +
+      '- The word "baby" should be used naturally within the script\n\n' +
+      'MANDATORY STRUCTURE:\n' +
+      '1) HOOK (FIRST 1-2 SECONDS): No greetings, no slow intro, immediate tension/drama/curiosity (after "Clock in…")\n' +
+      '2) FAST-PACED DELIVERY: Short punchy sentences. No filler. Conversational, slightly messy tone.\n' +
+      '3) VISUAL STRATEGY: New image suggestion every 2-3 seconds. First image must be attention-grabbing.\n' +
+      '4) ENDING: Subtle curiosity/opinion. No begging for engagement.\n\n' +
+      'TONE: Classy: Medium | Messy: High | NOLA Spice: High\n' +
+      'Calm but slick delivery, confident, slight sarcasm, late-night gossip vibe.\n\n' +
+      'RULES:\n' +
+      '- Do NOT start slow\n' +
+      '- Do NOT overexplain\n' +
+      '- Do NOT sound like a news anchor\n' +
+      '- Do NOT use generic hooks\n' +
+      '- ALWAYS prioritize attention + retention\n\n' +
+      'For EACH of the 5 topics below, write a full script using this EXACT output format:\n\n' +
+      '===SCRIPT [N]===\n' +
+      'TITLE: [title]\n' +
+      'EMOTIONAL TRIGGERS: [trigger1, trigger2]\n' +
+      'TEXT HOOK: [on-screen text hook]\n' +
+      'SCRIPT:\n[full 30-60 second script]\n' +
+      'VISUALS:\n[visual note for each line/moment]\n' +
+      'CAPTION:\n[caption text]\n' +
+      'HASHTAGS: [#tag1 #tag2 #tag3 #tag4 #tag5 #tag6]\n' +
+      'HEYGEN VOICE PROMPT:\n[HeyGen voice direction prompt]\n' +
+      '===END===\n\n' +
+      'HERE ARE THE 5 TOPICS:\n\n' +
+      selected.map(function(t, i) { return (i+1) + '. ' + t.title + ' — ' + t.description + ' (Triggers: ' + (t.triggers || []).join(', ') + ')'; }).join('\n');
+
+    var scriptsRaw = await callClaude(
+      'You are Nia Monroe\'s head writer. Write viral, addictive celebrity gossip scripts that feel raw, real, and impossible to scroll past.',
+      scriptPrompt,
+      false
+    );
+
+    setStep(3, 'done');
+    setStep(4, 'active');
+
+    var parsed = parseScripts(scriptsRaw);
+    lastResults = parsed;
+    renderScripts(parsed);
+
+    setStep(4, 'done');
+
+    document.getElementById('results-section').classList.add('show');
+    document.getElementById('progress-card').classList.remove('show');
+
+  } catch (err) {
+    document.getElementById('progress-card').classList.remove('show');
+    showError('Something went wrong: ' + err.message + '. Check your API key and try again.');
+    console.error(err);
+  }
+
+  document.getElementById('gen-btn').disabled = false;
+  document.getElementById('gen-btn').textContent = 'Generate today\'s 5 scripts';
+}
+
+function parseScripts(raw) {
+  var scripts = [];
+  var blocks = raw.split(/===SCRIPT \d+===/);
+  blocks.forEach(function(block) {
+    block = block.split('===END===')[0].trim();
+    if (!block) return;
+    var get = function(label, nextLabels) {
+      var pattern = new RegExp(label + ':\\s*([\\s\\S]*?)(?=' + nextLabels.map(function(l) { return l + ':'; }).join('|') + '|$)', 'i');
+      var m = block.match(pattern);
+      return m ? m[1].trim() : '';
+    };
+    var allLabels = ['TITLE','EMOTIONAL TRIGGERS','TEXT HOOK','SCRIPT','VISUALS','CAPTION','HASHTAGS','HEYGEN VOICE PROMPT'];
+    var script = {
+      title: get('TITLE', allLabels.slice(1)),
+      triggers: get('EMOTIONAL TRIGGERS', allLabels.slice(2)),
+      hook: get('TEXT HOOK', allLabels.slice(3)),
+      script: get('SCRIPT', allLabels.slice(4)),
+      visuals: get('VISUALS', allLabels.slice(5)),
+      caption: get('CAPTION', allLabels.slice(6)),
+      hashtags: get('HASHTAGS', allLabels.slice(7)),
+      heygen: get('HEYGEN VOICE PROMPT', [])
+    };
+    if (script.title || script.script) scripts.push(script);
+  });
+  if (scripts.length === 0 && raw.length > 100) {
+    scripts.push({ title: 'Generated Scripts', triggers: '', hook: '', script: raw, visuals: '', caption: '', hashtags: '', heygen: '' });
+  }
+  return scripts;
+}
+
+function renderScripts(scripts) {
+  var container = document.getElementById('scripts-container');
+  container.innerHTML = '';
+  scripts.forEach(function(s, i) {
+    var card = document.createElement('div');
+    card.className = 'script-card';
+    card.id = 'script-card-' + i;
+    var tags = s.hashtags ? s.hashtags.split(/[\s,]+/).filter(function(t) { return t.startsWith('#'); }).map(function(t) { return '<span class="hashtag">' + t + '</span>'; }).join('') : '';
+    card.innerHTML =
+      '<div class="script-card-header" onclick="toggleCard(' + i + ')">' +
+        '<span class="script-card-num">Script ' + (i+1) + '</span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="script-card-title">' + (s.title || 'Script ' + (i+1)) + '</div>' +
+          (s.triggers ? '<div class="script-triggers">Triggers: ' + s.triggers + '</div>' : '') +
+        '</div>' +
+        '<div class="script-card-actions">' +
+          '<button class="card-copy-btn" onclick="event.stopPropagation();copyScript(' + i + ')">Copy</button>' +
+          '<span class="copy-flash" id="flash-' + i + '">Copied!</span>' +
+          '<span class="chevron">▾</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="script-card-body">' +
+        (s.hook ? '<div class="script-section"><div class="script-section-label">Text hook</div><div class="script-section-text" style="font-weight:700;font-size:15px">' + s.hook + '</div></div>' : '') +
+        (s.script ? '<div class="script-section"><div class="script-section-label">Script</div><div class="script-section-text">' + s.script + '</div></div>' : '') +
+        (s.visuals ? '<div class="script-section"><div class="script-section-label">Visuals</div><div class="script-section-text mono">' + s.visuals + '</div></div>' : '') +
+        (s.caption ? '<div class="script-section"><div class="script-section-label">Caption</div><div class="script-section-text">' + s.caption + '</div></div>' : '') +
+        (tags ? '<div class="script-section"><div class="script-section-label">Hashtags</div><div class="hashtags-row">' + tags + '</div></div>' : '') +
+        (s.heygen ? '<div class="script-section"><div class="script-section-label">HeyGen voice prompt</div><div class="heygen-box">' + s.heygen + '</div></div>' : '') +
+      '</div>';
+    container.appendChild(card);
+    if (i === 0) toggleCard(0);
+  });
+}
+
+function toggleCard(i) {
+  var card = document.getElementById('script-card-' + i);
+  card.classList.toggle('open');
+}
+
+function copyScript(i) {
+  var s = lastResults[i];
+  if (!s) return;
+  var parts = [];
+  if (s.title) parts.push('TITLE: ' + s.title);
+  if (s.triggers) parts.push('EMOTIONAL TRIGGERS: ' + s.triggers);
+  if (s.hook) parts.push('TEXT HOOK: ' + s.hook);
+  if (s.script) parts.push('SCRIPT:\n' + s.script);
+  if (s.visuals) parts.push('VISUALS:\n' + s.visuals);
+  if (s.caption) parts.push('CAPTION:\n' + s.caption);
+  if (s.hashtags) parts.push('HASHTAGS: ' + s.hashtags);
+  if (s.heygen) parts.push('HEYGEN VOICE PROMPT:\n' + s.heygen);
+  navigator.clipboard.writeText(parts.join('\n\n')).then(function() {
+    var f = document.getElementById('flash-' + i);
+    f.classList.add('show');
+    setTimeout(function() { f.classList.remove('show'); }, 2000);
+  });
+}
+
+function copyAll() {
+  var all = lastResults.map(function(s, i) {
+    var parts = ['=== SCRIPT ' + (i+1) + ' ==='];
+    if (s.title) parts.push('TITLE: ' + s.title);
+    if (s.triggers) parts.push('EMOTIONAL TRIGGERS: ' + s.triggers);
+    if (s.hook) parts.push('TEXT HOOK: ' + s.hook);
+    if (s.script) parts.push('SCRIPT:\n' + s.script);
+    if (s.visuals) parts.push('VISUALS:\n' + s.visuals);
+    if (s.caption) parts.push('CAPTION:\n' + s.caption);
+    if (s.hashtags) parts.push('HASHTAGS: ' + s.hashtags);
+    if (s.heygen) parts.push('HEYGEN VOICE PROMPT:\n' + s.heygen);
+    return parts.join('\n\n');
+  }).join('\n\n' + '─'.repeat(60) + '\n\n');
+  navigator.clipboard.writeText(all).then(function() {
+    var f = document.getElementById('all-copy-flash');
+    f.classList.add('show');
+    setTimeout(function() { f.classList.remove('show'); }, 2000);
+  });
+}
+
+init();
+</script>
+</body>
+</html>

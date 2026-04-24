@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nia Monroe — Content System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0c0b10;
+    --surface: #15131c;
+    --surface2: #1e1b28;
+    --border: #2e2a3d;
+    --border-hover: #4a4466;
+    --accent: #e879b0;
+    --accent-soft: #2d1226;
+    --accent-text: #f5a0cc;
+    --teal: #2dd4bf;
+    --teal-soft: #042f2e;
+    --amber: #fbbf24;
+    --text: #ede9f4;
+    --muted: #6b6480;
+    --muted2: #9490a8;
+    --success: #4ade80;
+    --success-soft: #052e16;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1.5px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; color: var(--accent-text); font-weight: 700;
+    flex-shrink: 0;
+  }
+  .topbar-info h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700; color: var(--text);
+    letter-spacing: .01em;
+  }
+  .topbar-info p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .container { max-width: 860px; margin: 0 auto; padding: 32px 24px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 28px; }
+  .tab-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .section-label {
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); font-family: 'DM Mono', monospace;
+    margin-bottom: 12px;
+  }
+  .type-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .type-btn {
+    flex: 1; padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: none;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all .2s; text-align: center;
+  }
+  .type-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .type-btn.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px; margin-bottom: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-size: 11px; color: var(--muted2); font-weight: 500;
+    letter-spacing: .05em; text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .field input, .field select, .field textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 10px 13px;
+    outline: none;
+    transition: border .15s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field select { cursor: pointer; }
+  .field select option { background: var(--surface2); }
+  .field textarea { resize: vertical; min-height: 64px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--accent);
+    border: none; border-radius: 8px;
+    color: #0c0b10;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700;
+    padding: 11px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-secondary {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    padding: 11px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+  .output-box {
+    display: none;
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .output-box.show { display: block; }
+  .output-box pre {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; color: var(--text);
+    white-space: pre-wrap; line-height: 1.9;
+  }
+  .output-actions {
+    display: flex; gap: 10px; align-items: center;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .copy-notice {
+    font-size: 12px; color: var(--success);
+    font-family: 'DM Mono', monospace;
+    display: none;
+  }
+  .copy-notice.show { display: inline; }
+  .saved-list { display: flex; flex-direction: column; gap: 12px; }
+  .saved-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    transition: border .15s;
+  }
+  .saved-card:hover { border-color: var(--border-hover); }
+  .saved-card-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 10px;
+  }
+  .saved-card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .saved-card-meta { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .badge {
+    display: inline-block; font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 10px; border-radius: 20px; font-weight: 500;
+    background: var(--accent-soft); color: var(--accent-text);
+    margin-right: 6px; letter-spacing: .04em;
+  }
+  .saved-card-preview {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted2); line-height: 1.7; white-space: pre-wrap;
+  }
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .del-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 12px;
+    padding: 5px 12px; cursor: pointer; transition: all .15s;
+  }
+  .del-btn:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+  .copy-card-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 12px;
+    padding: 5px 12px; cursor: pointer; transition: all .15s;
+  }
+  .copy-card-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .empty {
+    text-align: center; padding: 48px 20px;
+    color: var(--muted); font-size: 14px; line-height: 1.7;
+  }
+  .empty span { display: block; font-size: 28px; margin-bottom: 10px; }
+  .saved-count {
+    display: inline-block; background: var(--accent-soft);
+    color: var(--accent-text); font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 1px 7px; border-radius: 10px; margin-left: 6px;
+  }
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="avatar">NM</div>
+  <div class="topbar-info">
+    <h1>Nia Monroe</h1>
+    <p>Content System — Prompt Generator</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('generate', this)">Generate prompt</button>
+    <button class="tab-btn" onclick="switchTab('saved', this)">Saved prompts <span class="saved-count" id="saved-count">0</span></button>
+  </div>
+
+  <!-- GENERATE PANE -->
+  <div id="pane-generate" class="pane active">
+    <div class="section-label">Content type</div>
+    <div class="type-row">
+      <button class="type-btn selected" id="type-video" onclick="selectType('video')">Video</button>
+      <button class="type-btn" id="type-image" onclick="selectType('image')">Image</button>
+    </div>
+
+    <div class="section-label">Scene details</div>
+    <div class="field-grid">
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="f-location" placeholder="e.g. luxury penthouse living room" />
+      </div>
+      <div class="field">
+        <label>Time of day</label>
+        <select id="f-time">
+          <option value="">Select...</option>
+          <option>Early morning</option>
+          <option>Morning</option>
+          <option>Afternoon</option>
+          <option>Golden hour</option>
+          <option>Evening</option>
+          <option>Night</option>
+          <option>Late night</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Outfit</label>
+        <input type="text" id="f-outfit" placeholder="e.g. fitted blazer, wide-leg trousers" />
+      </div>
+      <div class="field">
+        <label>Hair</label>
+        <input type="text" id="f-hair" placeholder="e.g. sleek low bun, soft waves" />
+      </div>
+      <div class="field">
+        <label>Makeup</label>
+        <input type="text" id="f-makeup" placeholder="e.g. full glam, dewy skin, bold lip" />
+      </div>
+      <div class="field">
+        <label>Mood / vibe</label>
+        <input type="text" id="f-mood" placeholder="e.g. confident, unbothered, dramatic" />
+      </div>
+      <div class="field">
+        <label>Background activity</label>
+        <input type="text" id="f-bg" placeholder="e.g. city lights, soft music playing" />
+      </div>
+      <div class="field">
+        <label>Who is present</label>
+        <input type="text" id="f-people" placeholder="e.g. Nia alone, or with friends" />
+      </div>
+      <div class="field">
+        <label>Camera style</label>
+        <input type="text" id="f-camera" placeholder="e.g. close-up, cinematic wide shot" />
+      </div>
+      <div class="field">
+        <label>Topic / content hook</label>
+        <input type="text" id="f-topic" placeholder="e.g. celebrity drama, hot take" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" onclick="generatePrompt()">Generate prompt</button>
+      <button class="btn-secondary" onclick="clearFields()">Clear fields</button>
+    </div>
+
+    <div class="output-box" id="output-box">
+      <pre id="output-text"></pre>
+      <div class="output-actions">
+        <button class="btn-primary" onclick="savePrompt()">Save prompt</button>
+        <button class="btn-secondary" onclick="copyPrompt('output-text')">Copy</button>
+        <span class="copy-notice" id="copy-notice">Copied!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED PANE -->
+  <div id="pane-saved" class="pane">
+    <div class="saved-list" id="saved-list">
+      <div class="empty" id="empty-msg">
+        <span>✦</span>
+        No saved prompts yet.<br>Generate one and hit save.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentType = 'video';
+var savedPrompts = JSON.parse(localStorage.getItem('nia-prompts') || '[]');
+
+function init() {
+  document.getElementById('saved-count').textContent = savedPrompts.length;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('pane-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'saved') renderSaved();
+}
+
+function selectType(t) {
+  currentType = t;
+  document.getElementById('type-video').classList.toggle('selected', t === 'video');
+  document.getElementById('type-image').classList.toggle('selected', t === 'image');
+}
+
+function val(id) { return document.getElementById(id).value.trim(); }
+
+function generatePrompt() {
+  var lines = [];
+  lines.push('TYPE: ' + currentType.charAt(0).toUpperCase() + currentType.slice(1));
+  var fields = [
+    ['f-location', 'LOCATION'],
+    ['f-time', 'TIME OF DAY'],
+    ['f-outfit', 'OUTFIT'],
+    ['f-hair', 'HAIR'],
+    ['f-makeup', 'MAKEUP'],
+    ['f-mood', 'MOOD'],
+    ['f-bg', 'BACKGROUND ACTIVITY'],
+    ['f-people', 'WHO IS PRESENT'],
+    ['f-camera', 'CAMERA STYLE'],
+    ['f-topic', 'TOPIC / HOOK'],
+  ];
+  fields.forEach(function(f) {
+    var v = val(f[0]);
+    if (v) lines.push(f[1] + ': ' + v);
+  });
+  if (lines.length <= 1) { alert('Fill in at least a couple fields first.'); return; }
+  document.getElementById('output-text').textContent = lines.join('\n');
+  var box = document.getElementById('output-box');
+  box.classList.add('show');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearFields() {
+  ['f-location','f-time','f-outfit','f-hair','f-makeup','f-mood','f-bg','f-people','f-camera','f-topic'].forEach(function(id) {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('output-box').classList.remove('show');
+}
+
+function copyPrompt(id) {
+  var text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    var n = document.getElementById('copy-notice');
+    n.classList.add('show');
+    setTimeout(function() { n.classList.remove('show'); }, 2000);
+  });
+}
+
+function savePrompt() {
+  var text = document.getElementById('output-text').textContent;
+  if (!text) return;
+  var now = new Date();
+  var dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  var topicLine = text.split('\n').find(function(l) { return l.startsWith('TOPIC'); });
+  var typeLine = text.split('\n').find(function(l) { return l.startsWith('TYPE'); });
+  var title = topicLine ? topicLine.replace('TOPIC / HOOK: ', '') : 'Untitled prompt';
+  var type = typeLine ? typeLine.replace('TYPE: ', '') : 'Video';
+  var prompt = { id: Date.now(), title: title, type: type, date: dateStr, text: text };
+  savedPrompts.unshift(prompt);
+  localStorage.setItem('nia-prompts', JSON.stringify(savedPrompts));
+  document.getElementById('saved-count').textContent = savedPrompts.length;
+  var btn = event.target;
+  btn.textContent = 'Saved!';
+  setTimeout(function() { btn.textContent = 'Save prompt'; }, 1500);
+}
+
+function renderSaved() {
+  var list = document.getElementById('saved-list');
+  if (savedPrompts.length === 0) {
+    list.innerHTML = '<div class="empty"><span>✦</span>No saved prompts yet.<br>Generate one and hit save.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  savedPrompts.forEach(function(p) {
+    var card = document.createElement('div');
+    card.className = 'saved-card';
+    var preview = p.text.split('\n').slice(0, 5).join('\n');
+    if (p.text.split('\n').length > 5) preview += '\n...';
+    card.innerHTML =
+      '<div class="saved-card-header">' +
+        '<div>' +
+          '<div class="saved-card-title"><span class="badge">' + p.type + '</span>' + p.title + '</div>' +
+          '<div class="saved-card-meta">' + p.date + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="saved-card-preview">' + preview + '</div>' +
+      '<div class="card-actions">' +
+        '<button class="copy-card-btn" onclick="copyText(`' + p.text.replace(/`/g,'\\`') + '`)">Copy prompt</button>' +
+        '<button class="del-btn" onclick="deletePrompt(' + p.id + ')">Delete</button>' +
+      '</div>';
+    list.appendChild(card);
+  });
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text);
+}
+
+function deletePrompt(id) {
+  savedPrompts = savedPrompts.filter(function(p) { return p.id !== id; });
+  localStorage.setItem('nia-prompts', JSON.stringify(savedPrompts));
+  document.getElementById('saved-count').textContent = savedPrompts.length;
+  renderSaved();
+}
+
+init();
+</script>
+</body>
+</html>

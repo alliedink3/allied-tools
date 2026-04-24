@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The AI Plug — Content System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080b0f;
+    --surface: #0f1318;
+    --surface2: #161c24;
+    --border: #1e2836;
+    --border-hover: #2d4060;
+    --accent: #38bdf8;
+    --accent-soft: #0c1f2e;
+    --accent-text: #7dd3fc;
+    --green: #4ade80;
+    --green-soft: #052e16;
+    --green-text: #86efac;
+    --amber: #fbbf24;
+    --amber-soft: #451a03;
+    --amber-text: #fcd34d;
+    --coral: #fb7185;
+    --coral-soft: #4c0519;
+    --coral-text: #fda4af;
+    --text: #e2eaf4;
+    --muted: #4d6070;
+    --muted2: #7a92a8;
+    --success: #4ade80;
+    --success-soft: #052e16;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: var(--accent-soft); border: 1.5px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 13px;
+    color: var(--accent-text); font-weight: 800; flex-shrink: 0;
+    letter-spacing: -.02em;
+  }
+  .topbar-info h1 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -.02em; }
+  .topbar-info p { font-size: 12px; color: var(--muted2); margin-top: 1px; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 28px; flex-wrap: wrap; }
+  .tab-btn {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; padding: 9px 18px;
+    cursor: pointer; transition: all .2s;
+  }
+  .tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+
+  .pane { display: none; } .pane.active { display: block; }
+
+  .section-label {
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted2); font-family: 'DM Mono', monospace; margin-bottom: 14px;
+  }
+
+  /* PILLAR ROTATION */
+  .rotation-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 20px;
+  }
+  .rotation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .rotation-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+  .btn-next {
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #080b0f; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700; padding: 9px 18px;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-next:hover { opacity: .88; transform: translateY(-1px); }
+  .pillars-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .pillar-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; transition: all .2s;
+    position: relative; overflow: hidden;
+  }
+  .pillar-item.current {
+    border-color: var(--accent); background: var(--accent-soft);
+  }
+  .pillar-item.current::after {
+    content: 'TODAY';
+    position: absolute; top: 10px; right: 10px;
+    font-size: 9px; font-family: 'DM Mono', monospace;
+    color: var(--accent-text); letter-spacing: .1em;
+  }
+  .pillar-num {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted2); margin-bottom: 6px; letter-spacing: .06em;
+  }
+  .pillar-name {
+    font-size: 13px; font-weight: 700;
+    line-height: 1.3;
+  }
+  .pillar-item.current .pillar-name { color: var(--accent-text); }
+  .pillar-item:not(.current) .pillar-name { color: var(--muted2); }
+  .pillar-p1 .pillar-num { color: var(--green-text); }
+  .pillar-p2 .pillar-num { color: var(--accent-text); }
+  .pillar-p3 .pillar-num { color: var(--amber-text); }
+  .trend-input-wrap { margin-top: 16px; }
+  .trend-label { font-size: 12px; color: var(--muted2); margin-bottom: 8px; display: block; font-family: 'DM Mono', monospace; letter-spacing: .05em; text-transform: uppercase; }
+  .trend-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 10px 13px; outline: none; transition: border .15s;
+  }
+  .trend-input:focus { border-color: var(--accent); }
+
+  /* SCRIPT TEMPLATE */
+  .script-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 20px;
+  }
+  .script-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+  .script-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+  .cta-toggle { display: flex; align-items: center; gap: 8px; }
+  .cta-toggle label { font-size: 12px; color: var(--muted2); font-family: 'DM Mono', monospace; cursor: pointer; }
+  .toggle-switch { position: relative; width: 38px; height: 20px; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--border); border-radius: 20px; transition: .2s;
+  }
+  .toggle-slider:before {
+    position: absolute; content: ''; height: 14px; width: 14px;
+    left: 3px; bottom: 3px; background: var(--muted2);
+    border-radius: 50%; transition: .2s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--accent-soft); border: 1px solid var(--accent); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(18px); background: var(--accent-text); }
+
+  .script-fields { display: flex; flex-direction: column; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-size: 11px; color: var(--muted2); font-weight: 500;
+    letter-spacing: .06em; text-transform: uppercase; font-family: 'DM Mono', monospace;
+  }
+  .field input, .field textarea, .field select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 10px 13px; outline: none; transition: border .15s; width: 100%;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+  .field select option { background: var(--surface2); }
+
+  .script-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #080b0f; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700; padding: 11px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-secondary {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 11px 22px; cursor: pointer; transition: all .15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+
+  /* OUTPUT */
+  .output-box {
+    display: none; margin-top: 20px;
+    background: var(--surface2); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 20px;
+  }
+  .output-box.show { display: block; }
+  .output-section { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .output-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .output-section-label {
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent-text); font-family: 'DM Mono', monospace; margin-bottom: 8px;
+  }
+  .output-section-text {
+    font-size: 13px; color: var(--text); line-height: 1.7;
+    white-space: pre-wrap; font-family: 'DM Sans', sans-serif;
+  }
+  .output-actions { display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  .copy-notice { font-size: 12px; color: var(--success); font-family: 'DM Mono', monospace; display: none; }
+  .copy-notice.show { display: inline; }
+
+  /* CAPTION / HASHTAG */
+  .cap-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 20px;
+  }
+  .cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+  /* SAVED */
+  .saved-list { display: flex; flex-direction: column; gap: 12px; }
+  .saved-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; transition: border .15s;
+  }
+  .saved-card:hover { border-color: var(--border-hover); }
+  .saved-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .saved-card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .saved-card-meta { font-size: 11px; color: var(--muted2); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .badge {
+    display: inline-block; font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 9px; border-radius: 20px; font-weight: 500; margin-right: 6px;
+  }
+  .badge-p1 { background: var(--green-soft); color: var(--green-text); }
+  .badge-p2 { background: var(--accent-soft); color: var(--accent-text); }
+  .badge-p3 { background: var(--amber-soft); color: var(--amber-text); }
+  .saved-preview { font-size: 12px; color: var(--muted2); line-height: 1.6; white-space: pre-wrap; }
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-sm {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted2); font-family: 'DM Sans', sans-serif;
+    font-size: 12px; padding: 5px 12px; cursor: pointer; transition: all .15s;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent-text); }
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted2); font-size: 14px; line-height: 1.8; }
+  .saved-count {
+    display: inline-block; background: var(--accent-soft); color: var(--accent-text);
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    padding: 1px 7px; border-radius: 10px; margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">AP</div>
+  <div class="topbar-info">
+    <h1>The AI Plug</h1>
+    <p>Content System</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('rotation', this)">Pillar rotation</button>
+    <button class="tab-btn" onclick="switchTab('script', this)">Script builder</button>
+    <button class="tab-btn" onclick="switchTab('caption', this)">Caption + hashtags</button>
+    <button class="tab-btn" onclick="switchTab('saved', this)">Saved <span class="saved-count" id="saved-count">0</span></button>
+  </div>
+
+  <!-- ROTATION -->
+  <div id="pane-rotation" class="pane active">
+    <div class="rotation-card">
+      <div class="rotation-header">
+        <div class="rotation-title">Today's pillar</div>
+        <button class="btn-next" onclick="advancePillar()">Mark done → next pillar</button>
+      </div>
+      <div class="pillars-row" id="pillars-row"></div>
+      <div class="trend-input-wrap">
+        <label class="trend-label">Trend / topic you're covering today</label>
+        <input type="text" class="trend-input" id="trend-today" placeholder="e.g. ChatGPT's new memory feature is wild..." />
+      </div>
+    </div>
+    <div style="text-align:right;margin-top:-8px">
+      <button class="btn-secondary" style="font-size:12px;padding:6px 14px" onclick="resetRotation()">Reset rotation</button>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <div id="pane-script" class="pane">
+    <div class="script-card">
+      <div class="script-header">
+        <div class="script-title">Script builder</div>
+        <div class="cta-toggle">
+          <label for="cta-toggle-input">Auto-add CTA</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="cta-toggle-input" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="script-fields">
+        <div class="field">
+          <label>Video title</label>
+          <input type="text" id="s-title" placeholder="e.g. This free AI tool writes your emails for you" />
+        </div>
+        <div class="field">
+          <label>Pillar</label>
+          <select id="s-pillar">
+            <option value="Free AI Tools">Free AI Tools</option>
+            <option value="Beginner AI Made Simple">Beginner AI Made Simple</option>
+            <option value="Build Your Own AI">Build Your Own AI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Hook (first 1-3 seconds)</label>
+          <textarea id="s-hook" placeholder="e.g. You've been writing emails the hard way this whole time..."></textarea>
+        </div>
+        <div class="field">
+          <label>Script body</label>
+          <textarea id="s-body" style="min-height:120px" placeholder="Walk through the content here..."></textarea>
+        </div>
+        <div class="field">
+          <label>Visuals / B-roll notes</label>
+          <textarea id="s-visuals" placeholder="e.g. Screen record the tool, show the output side by side..."></textarea>
+        </div>
+      </div>
+      <div class="script-actions">
+        <button class="btn-primary" onclick="generateScript()">Generate script</button>
+        <button class="btn-secondary" onclick="clearScript()">Clear</button>
+      </div>
+      <div class="output-box" id="script-output">
+        <div class="output-section">
+          <div class="output-section-label">Title</div>
+          <div class="output-section-text" id="out-title"></div>
+        </div>
+        <div class="output-section">
+          <div class="output-section-label">Pillar</div>
+          <div class="output-section-text" id="out-pillar"></div>
+        </div>
+        <div class="output-section">
+          <div class="output-section-label">Hook</div>
+          <div class="output-section-text" id="out-hook"></div>
+        </div>
+        <div class="output-section">
+          <div class="output-section-label">Script</div>
+          <div class="output-section-text" id="out-body"></div>
+        </div>
+        <div class="output-section" id="out-visuals-wrap">
+          <div class="output-section-label">Visuals / B-roll</div>
+          <div class="output-section-text" id="out-visuals"></div>
+        </div>
+        <div class="output-section" id="out-cta-wrap" style="display:none">
+          <div class="output-section-label">CTA</div>
+          <div class="output-section-text" id="out-cta">Comment 'AI' or DM me 'AI' if you want more.</div>
+        </div>
+        <div class="output-actions">
+          <button class="btn-primary" onclick="saveScript()">Save script</button>
+          <button class="btn-secondary" onclick="copyScript()">Copy all</button>
+          <span class="copy-notice" id="script-copy-notice">Copied!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAPTION + HASHTAGS -->
+  <div id="pane-caption" class="pane">
+    <div class="cap-card">
+      <div class="script-header">
+        <div class="script-title">Caption + hashtags</div>
+      </div>
+      <div class="cap-grid">
+        <div class="field">
+          <label>Video topic / hook</label>
+          <input type="text" id="cap-topic" placeholder="e.g. Free AI tool that writes emails" />
+        </div>
+        <div class="field">
+          <label>Pillar</label>
+          <select id="cap-pillar">
+            <option value="Free AI Tools">Free AI Tools</option>
+            <option value="Beginner AI Made Simple">Beginner AI Made Simple</option>
+            <option value="Build Your Own AI">Build Your Own AI</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Platform</label>
+        <select id="cap-platform">
+          <option value="TikTok">TikTok</option>
+          <option value="YouTube">YouTube</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Extra notes (optional)</label>
+        <input type="text" id="cap-notes" placeholder="e.g. mention it's free, beginner-friendly" />
+      </div>
+      <div class="script-actions">
+        <button class="btn-primary" onclick="generateCaption()">Generate caption</button>
+        <button class="btn-secondary" onclick="clearCaption()">Clear</button>
+      </div>
+      <div class="output-box" id="caption-output">
+        <div id="cap-tt-wrap" class="output-section">
+          <div class="output-section-label">TikTok caption</div>
+          <div class="output-section-text" id="out-cap-tt"></div>
+        </div>
+        <div id="cap-yt-wrap" class="output-section">
+          <div class="output-section-label">YouTube caption</div>
+          <div class="output-section-text" id="out-cap-yt"></div>
+        </div>
+        <div class="output-section">
+          <div class="output-section-label">Hashtags</div>
+          <div class="output-section-text" id="out-hashtags"></div>
+        </div>
+        <div class="output-actions">
+          <button class="btn-secondary" onclick="copyCaptions()">Copy all</button>
+          <span class="copy-notice" id="cap-copy-notice">Copied!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED -->
+  <div id="pane-saved" class="pane">
+    <div class="saved-list" id="saved-list">
+      <div class="empty" id="empty-saved">No saved scripts yet. Build one and hit save.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var PILLARS = ['Free AI Tools', 'Beginner AI Made Simple', 'Build Your Own AI'];
+var PILLAR_BADGE = ['badge-p1', 'badge-p2', 'badge-p3'];
+var saved = JSON.parse(localStorage.getItem('aiplug-scripts') || '[]');
+var currentPillar = parseInt(localStorage.getItem('aiplug-pillar') || '0');
+
+function savePillar() { localStorage.setItem('aiplug-pillar', currentPillar); }
+function saveScripts() { localStorage.setItem('aiplug-scripts', JSON.stringify(saved)); document.getElementById('saved-count').textContent = saved.length; }
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('pane-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'saved') renderSaved();
+}
+
+function renderPillars() {
+  var row = document.getElementById('pillars-row');
+  row.innerHTML = '';
+  PILLARS.forEach(function(p, i) {
+    var div = document.createElement('div');
+    div.className = 'pillar-item pillar-p' + (i + 1) + (i === currentPillar ? ' current' : '');
+    div.innerHTML = '<div class="pillar-num">Pillar ' + (i + 1) + '</div><div class="pillar-name">' + p + '</div>';
+    row.appendChild(div);
+  });
+}
+
+function advancePillar() {
+  currentPillar = (currentPillar + 1) % PILLARS.length;
+  savePillar(); renderPillars();
+  document.getElementById('trend-today').value = '';
+}
+
+function resetRotation() {
+  currentPillar = 0; savePillar(); renderPillars();
+}
+
+function v(id) { return document.getElementById(id).value.trim(); }
+
+function generateScript() {
+  var title = v('s-title');
+  var pillar = v('s-pillar');
+  var hook = v('s-hook');
+  var body = v('s-body');
+  var visuals = v('s-visuals');
+  var ctaOn = document.getElementById('cta-toggle-input').checked;
+  if (!title && !hook && !body) { alert('Fill in at least a title and hook first.'); return; }
+  document.getElementById('out-title').textContent = title || '—';
+  document.getElementById('out-pillar').textContent = pillar;
+  document.getElementById('out-hook').textContent = hook || '—';
+  document.getElementById('out-body').textContent = body || '—';
+  var visWrap = document.getElementById('out-visuals-wrap');
+  if (visuals) { document.getElementById('out-visuals').textContent = visuals; visWrap.style.display = 'block'; }
+  else { visWrap.style.display = 'none'; }
+  var ctaWrap = document.getElementById('out-cta-wrap');
+  ctaWrap.style.display = ctaOn ? 'block' : 'none';
+  var box = document.getElementById('script-output');
+  box.classList.add('show');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearScript() {
+  ['s-title','s-hook','s-body','s-visuals'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('script-output').classList.remove('show');
+}
+
+function copyScript() {
+  var parts = [];
+  ['out-title','out-pillar','out-hook','out-body'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el && el.textContent) parts.push(el.textContent);
+  });
+  var vis = document.getElementById('out-visuals-wrap');
+  if (vis && vis.style.display !== 'none') parts.push(document.getElementById('out-visuals').textContent);
+  var cta = document.getElementById('out-cta-wrap');
+  if (cta && cta.style.display !== 'none') parts.push(document.getElementById('out-cta').textContent);
+  navigator.clipboard.writeText(parts.join('\n\n')).then(function() {
+    var n = document.getElementById('script-copy-notice');
+    n.classList.add('show'); setTimeout(function() { n.classList.remove('show'); }, 2000);
+  });
+}
+
+function saveScript() {
+  var title = document.getElementById('out-title').textContent;
+  var pillar = document.getElementById('out-pillar').textContent;
+  if (!title || title === '—') { alert('Generate a script first.'); return; }
+  var now = new Date();
+  var dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  var entry = {
+    id: Date.now(), title: title, pillar: pillar, date: dateStr,
+    hook: document.getElementById('out-hook').textContent,
+    body: document.getElementById('out-body').textContent,
+    visuals: document.getElementById('out-visuals').textContent,
+    cta: document.getElementById('out-cta-wrap').style.display !== 'none' ? document.getElementById('out-cta').textContent : ''
+  };
+  saved.unshift(entry); saveScripts();
+  var btn = event.target; btn.textContent = 'Saved!';
+  setTimeout(function() { btn.textContent = 'Save script'; }, 1500);
+}
+
+function generateCaption() {
+  var topic = v('cap-topic');
+  var pillar = v('cap-pillar');
+  var platform = v('cap-platform');
+  var notes = v('cap-notes');
+  if (!topic) { alert('Add a topic first.'); return; }
+  var noteStr = notes ? ' ' + notes + '.' : '';
+  var ttCap = topic + ' \u2014 ' + pillar + '.' + noteStr + "\n\nComment 'AI' or DM me 'AI' if you want more.";
+  var ytCap = topic + '.\n\n' + pillar + ' series \u2014 dropping content to help you actually use AI.' + noteStr + "\n\nComment 'AI' or DM me 'AI' if you want more.";
+  var tags = ['#AItools', '#artificialintelligence', '#aiforbeginners', '#techtok', '#ailife'];
+  if (pillar === 'Free AI Tools') tags.push('#freeaitools', '#aiapps', '#productivitytools');
+  if (pillar === 'Beginner AI Made Simple') tags.push('#learnai', '#aiguru', '#makemoneywithai');
+  if (pillar === 'Build Your Own AI') tags.push('#buildinpublic', '#aidev', '#nocodeai');
+  var ttWrap = document.getElementById('cap-tt-wrap');
+  var ytWrap = document.getElementById('cap-yt-wrap');
+  if (platform === 'TikTok') { document.getElementById('out-cap-tt').textContent = ttCap; ttWrap.style.display = 'block'; ytWrap.style.display = 'none'; }
+  else if (platform === 'YouTube') { document.getElementById('out-cap-yt').textContent = ytCap; ttWrap.style.display = 'none'; ytWrap.style.display = 'block'; }
+  else { document.getElementById('out-cap-tt').textContent = ttCap; document.getElementById('out-cap-yt').textContent = ytCap; ttWrap.style.display = 'block'; ytWrap.style.display = 'block'; }
+  document.getElementById('out-hashtags').textContent = tags.join(' ');
+  var box = document.getElementById('caption-output');
+  box.classList.add('show');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearCaption() {
+  ['cap-topic','cap-notes'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('caption-output').classList.remove('show');
+}
+
+function copyCaptions() {
+  var parts = [];
+  var ttWrap = document.getElementById('cap-tt-wrap');
+  var ytWrap = document.getElementById('cap-yt-wrap');
+  if (ttWrap.style.display !== 'none') parts.push('TIKTOK:\n' + document.getElementById('out-cap-tt').textContent);
+  if (ytWrap.style.display !== 'none') parts.push('YOUTUBE:\n' + document.getElementById('out-cap-yt').textContent);
+  parts.push('HASHTAGS:\n' + document.getElementById('out-hashtags').textContent);
+  navigator.clipboard.writeText(parts.join('\n\n')).then(function() {
+    var n = document.getElementById('cap-copy-notice');
+    n.classList.add('show'); setTimeout(function() { n.classList.remove('show'); }, 2000);
+  });
+}
+
+function renderSaved() {
+  var list = document.getElementById('saved-list');
+  if (saved.length === 0) { list.innerHTML = '<div class="empty">No saved scripts yet. Build one and hit save.</div>'; return; }
+  list.innerHTML = '';
+  saved.forEach(function(s) {
+    var pi = PILLARS.indexOf(s.pillar);
+    var badgeClass = pi >= 0 ? PILLAR_BADGE[pi] : 'badge-p1';
+    var card = document.createElement('div');
+    card.className = 'saved-card';
+    card.innerHTML =
+      '<div class="saved-card-header">' +
+        '<div>' +
+          '<div class="saved-card-title"><span class="badge ' + badgeClass + '">' + s.pillar + '</span>' + s.title + '</div>' +
+          '<div class="saved-card-meta">' + s.date + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="saved-preview">' + (s.hook || '').slice(0, 120) + (s.hook && s.hook.length > 120 ? '...' : '') + '</div>' +
+      '<div class="card-actions">' +
+        '<button class="btn-sm" onclick="copyEntry(' + s.id + ')">Copy</button>' +
+        '<button class="btn-sm" onclick="deleteEntry(' + s.id + ')">Delete</button>' +
+      '</div>';
+    list.appendChild(card);
+  });
+}
+
+function copyEntry(id) {
+  var s = saved.find(function(x) { return x.id === id; });
+  if (!s) return;
+  var parts = ['TITLE: ' + s.title, 'PILLAR: ' + s.pillar, 'HOOK:\n' + s.hook, 'SCRIPT:\n' + s.body];
+  if (s.visuals) parts.push('VISUALS:\n' + s.visuals);
+  if (s.cta) parts.push('CTA:\n' + s.cta);
+  navigator.clipboard.writeText(parts.join('\n\n'));
+}
+
+function deleteEntry(id) {
+  saved = saved.filter(function(x) { return x.id !== id; });
+  saveScripts(); renderSaved();
+}
+
+renderPillars();
+saveScripts();
+</script>
+</body>
+</html>
